@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HBD!</title>
+  <style>
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+    }
+    body {
+      background: rgb(202, 255, 214);
+      font-family:'Times New Roman';
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+    #start-screen {
+      text-align: center;
+    }
+    #start-screen h1 {
+      font-size: 2em;
+      margin-bottom: 20px;
+    }
+    #open-btn {
+      padding: 10px 20px;
+      font-size: 1.2em;
+      background-color: #61c98c;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #envelope-container {
+      position: relative;
+      width: 240px;
+      height: 160px;
+      margin-top: 20px;
+      display: none;
+      perspective: 800px;
+    }
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: #59bd82;
+      border: 2px solid #59bd82;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .flap {
+      width: 100%;
+      height: 50%;
+      background-color: #59bd82;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: bottom center;
+      transition: transform 0.6s ease;
+      border-bottom: 2px solid #3f965e;
+      border-radius: 6px 6px 0 0;
+      box-shadow: inset 0 -3px 5px rgba(0,0,0,0.1);
+      z-index: 3;
+    }
+    .seal {
+      position: absolute;
+      top: 60px;
+      left: calc(50% - 12px);
+      font-size: 24px;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      user-select: none;
+    }
+    .seal.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .letter {
+      position: absolute;
+      top: 20px;/* Se asoma desde adentro */
+      left: 10px;
+      width: 220px;
+      height: 130px;
+      background-color: #ffffff;
+      border: 2px solid #a2dfc0;
+      border-radius: 4px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      padding: 10px;
+      font-size: 0.9em;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 2;
+      display: none;
+      transition: all 0.5s ease;
+    }
+    .letter.open {
+      display: block;
+      height: 300px;
+      overflow-y: auto;
+      top: -100px;
+      z-index: 10;
+    }
+    .close-btn {
+      position: absolute;
+      top: -120px;
+      right: -10px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-size: 18px;
+      cursor: pointer;
+      z-index: 15;
+      display: none;
+    }
+    .typing::after {
+      content: '|';
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink {
+      0%, 50%, 100% { opacity: 1; }
+      25%, 75% { opacity: 0; }
+    }
+    @media (max-width: 600px) {
+      #envelope-container {
+        width: 180px;
+        height: 130px;
+      }
+      .letter {
+        width: 160px;
+        font-size: 0.8em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="start-screen">
+    <h1>Tienes una carta✉</h1>
+    <button id="open-btn">Abrir</button>
+  </div>
+
+  <div id="envelope-container">
+    <div class="envelope" id="envelope">
+      <div class="flap" id="flap"></div>
+      <div class="seal" id="seal">❤️</div>
+    </div>
+    <div class="letter" id="letter"></div>
+    <button class="close-btn" id="closeBtn">✖</button>
+  </div>
+
+  <script>
+    const startScreen = document.getElementById('start-screen');
+    const openBtn = document.getElementById('open-btn');
+    const envelopeContainer = document.getElementById('envelope-container');
+    const envelope = document.getElementById('envelope');
+    const flap = document.getElementById('flap');
+    const seal = document.getElementById('seal');
+    const letter = document.getElementById('letter');
+    const closeBtn = document.getElementById('closeBtn');
+
+    let step = 0; // 0 cerrado, 1 carta visible asomando, 2 carta abierta
+    let typingInterval = null;
+
+    const message = `El primer mensaje: 23/10/24
+    ¿Lo recuerdas? 
+    Nunca imaginé que esas cuatro palabras serían el comienzo de esta linda historia.
+    Un simple "hola" se convirtió en un "te amo".
+
+    Pasamos de un "¿me ayudas con el proyecto?" a un "ven a mi casa, quiero verte".
+
+    ¿Quién lo diría?, Esteban; un niño inteligente, amigable, bonito, divertido, con muchos pretendientes, un poquito desenfrenado, pero sobretodo honesto y leal. Y Mayli;
+    una niña tímida, de pocos amigos, a quien no le gustan las muestras de afecto, que su único enfoque es la escuela,
+    o tal vez lo era hasta que apareció Estean en su vida.
+
+    Supongo que nadie lo vio venir, ni siquiera nosotros, ¿Esteban y Mayli juntos?, una verdadera locura, pero 
+    honestamente agradezco todo, agradezco que hayas enviado ese mensaje, porque si no lo hubieras hehcho nada de esto estaría pasando. 
+    Así que muchas gracias, te adoro mucho, mi niño.
+    ¡Feliz Cumpleaños!❤
+`;
+
+    openBtn.addEventListener('click', () => {
+      startScreen.style.display = 'none';
+      envelopeContainer.style.display = 'block';
+      step = 0;
+    });
+
+    envelope.addEventListener('click', () => {
+      if(step === 0) {
+        flap.style.transform = 'rotateX(180deg)';
+        seal.classList.add('hidden');
+        letter.style.display = 'block';
+        step = 1;
+      }
+    });
+
+    letter.addEventListener('click', () => {
+      if(step === 1) {
+        letter.classList.add('open');
+        closeBtn.style.display = 'block';
+        startTyping();
+        step = 2;
+      }
+    });
+
+    closeBtn.addEventListener('click', () => {
+      if(step === 2) {
+        clearInterval(typingInterval);
+        typingInterval = null;
+        letter.classList.remove('open');
+        letter.textContent = '';
+        closeBtn.style.display = 'none';
+        flap.style.transform = 'rotateX(0deg)';
+        seal.classList.remove('hidden');
+        letter.style.display = 'none';
+        step = 0;
+      }
+    });
+
+    function startTyping() {
+      let index = 0;
+      letter.classList.add('typing');
+      letter.textContent = '';
+      typingInterval = setInterval(() => {
+        letter.textContent = message.slice(0, index);
+        index++;
+        if(index > message.length) {
+          clearInterval(typingInterval);
+          typingInterval = null;
+          letter.classList.remove('typing');
+        }
+      }, 20);
+    }
+  </script>
+</body>
+</html>
